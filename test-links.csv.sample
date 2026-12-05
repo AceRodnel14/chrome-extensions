@@ -19,3 +19,6 @@ x-video,x,A post with a video,,tested after the X fix
 x-gif,x,A post with a GIF,,tested after the X fix
 x-quote,x,A quote post with media,,tested after the X fix
 x-yymmdd,x,A post whose text has exactly one date like 261112,,tested after the X fix
+weverse-media,weverse,A Weverse Media photo post (weverse.io/<community>/media/<postId>),,
+weverse-artist,weverse,A Weverse Artist post with photos (weverse.io/<community>/artist/<postId>),,
+weverse-moment,weverse,A Weverse Moment with a photo (weverse.io/<community>/moment/<member>/post/<postId>),,

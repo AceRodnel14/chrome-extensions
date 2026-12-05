@@ -98,6 +98,11 @@ def test_select_and_split() -> None:
             "warning",
             2,
         ),
+        (
+            "Saved 3 of 3 files. Dates set on 3. 1 of 3 marked non-downloadable by Weverse (downloadable=false).",
+            "warning",
+            3,
+        ),
         ("Only 1 of 3 files saved. Failed: a.jpg: HTTP 403 (and 1 more)", "error", 3),
         ("Downloading 2 files…", "progress", 2),
         ("Downloading…", "progress", None),

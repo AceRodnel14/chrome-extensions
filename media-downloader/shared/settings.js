@@ -10,6 +10,7 @@
     { id: "rednote", name: "RedNote", hosts: ["rednote.com"] },
     { id: "naver-blog", name: "Naver Blog", hosts: ["blog.naver.com", "m.blog.naver.com"] },
     { id: "naver-entertain", name: "Naver Entertain", hosts: ["entertain.naver.com", "m.entertain.naver.com"] },
+    { id: "weverse", name: "Weverse", hosts: ["weverse.io"] },
   ];
 
   const DEFAULTS = {
@@ -25,9 +26,9 @@
   };
 
   const VARIABLES = {
-    username: "Username of the account that posted it (Reddit: the subreddit; Naver Blog: the blog id; Naver Entertain: the press name)",
+    username: "Username of the account that posted it (Reddit: the subreddit; Naver Blog: the blog id; Naver Entertain: the press name; Weverse: the community URL name)",
     createdDate: "Date it was posted, or the YYMMDD date in the description if \"Prefer description YYMMDD date\" is on (Instagram, Reddit, X; profile pictures use \"profile\", banners \"banner\")",
-    website: "Site it was downloaded from, without the domain ending (instagram.com → instagram, x.com → x, youtube.com → youtube, reddit.com → reddit, rednote.com → rednote, *.naver.com → naver)",
+    website: "Site it was downloaded from, without the domain ending (instagram.com → instagram, x.com → x, youtube.com → youtube, reddit.com → reddit, rednote.com → rednote, *.naver.com → naver, weverse.io → weverse)",
   };
 
   // Second-level suffixes where the site name is one label further left (bbc.co.uk → bbc).

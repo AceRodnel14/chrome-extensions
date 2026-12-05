@@ -1,6 +1,6 @@
 # Smoke test
 
-Run this after changing the extension, after a Chrome update, or whenever Instagram, X, YouTube, Reddit, RedNote, Naver Blog or Naver Entertain looks different. It takes
+Run this after changing the extension, after a Chrome update, or whenever Instagram, X, YouTube, Reddit, RedNote, Naver Blog, Naver Entertain or Weverse looks different. It takes
 about 10 minutes. Each check says what to do and what should happen; see [context.md](context.md) for how each part works.
 
 ## Automated run (optional)
@@ -38,9 +38,9 @@ script can't: settings, stories/highlights, and checking that files open.
 - [ ] Load the extension (`chrome://extensions` → Load unpacked) and **reload** it after any code change.
 - [ ] download-organizer (and the old IMDownloader) are **disabled**. Otherwise downloads land in the wrong folder
       with the wrong name, or you get two sets of buttons.
-- [ ] Logged in to Instagram, X and RedNote in this browser (YouTube posts and Reddit work logged out too).
+- [ ] Logged in to Instagram, X, RedNote and Weverse in this browser (YouTube posts, Reddit and Naver work logged out too).
 - [ ] Settings at their defaults: filename pattern `username_--website--_createdDate`, Save location empty,
-      "Also sort all other downloads" on, file size Original, Instagram, X (Twitter), YouTube (posts), Reddit, RedNote, Naver Blog and Naver Entertain enabled, Prefer description YYMMDD date off, Diagnose mode off
+      "Also sort all other downloads" on, file size Original, Instagram, X (Twitter), YouTube (posts), Reddit, RedNote, Naver Blog, Naver Entertain and Weverse enabled, Prefer description YYMMDD date off, Diagnose mode off
       (exiftool on or off as you use it; its checks are in their own section).
 - [ ] Run the health checks first, pasting each into the console (F12): [`tools/diagnose.js`](tools/diagnose.js) on an
       Instagram profile with posts and highlights, [`tools/diagnose-x.js`](tools/diagnose-x.js) on an X profile with
@@ -48,9 +48,9 @@ script can't: settings, stories/highlights, and checking that files open.
       [`tools/diagnose-reddit.js`](tools/diagnose-reddit.js) on a subreddit, [`tools/diagnose-rednote.js`](tools/diagnose-rednote.js)
       on a RedNote profile, [`tools/diagnose-naver-blog.js`](tools/diagnose-naver-blog.js) on a Naver blog post (desktop and
       mobile), [`tools/diagnose-naver-entertain.js`](tools/diagnose-naver-entertain.js) on a Naver Entertain article (and
-      again on the photo viewer). Every row
+      again on the photo viewer), [`tools/diagnose-weverse.js`](tools/diagnose-weverse.js) on a Weverse Media photo post. Every row
       should be PASS (or SKIP/INFO with a reason); the last console line lists any failed rows. A FAIL already tells you which part to look at.
-- [ ] Reload any Instagram, X, YouTube, Reddit, RedNote, Naver Blog and Naver Entertain tab that was open before the extension was (re)loaded.
+- [ ] Reload any Instagram, X, YouTube, Reddit, RedNote, Naver Blog, Naver Entertain and Weverse tab that was open before the extension was (re)loaded.
 - [ ] Open the page console (F12) and filter on `mediadownloader` to spot errors.
 - [ ] For checks that need a specific post (stories, highlights, Naver pages, …): copy `test-links.csv.sample` in the
       repo root to `test-links.csv` (`cp test-links.csv.sample test-links.csv`, or copy the file in Explorer) and fill
@@ -58,7 +58,7 @@ script can't: settings, stories/highlights, and checking that files open.
 
 For every download below, check **three things**: the toast goes from "Downloading N files…" to a green "Saved N of N files …" (amber
 means every file saved but some dates could not be set; red means files are missing), the file really is in the
-site's folder (`Downloads\instagram.com\`, `Downloads\x.com\`, `Downloads\youtube.com\`, `Downloads\reddit.com\`, `Downloads\rednote.com\`, `Downloads\blog.naver.com\`, `Downloads\entertain.naver.com\`), and it opens (image shows /
+site's folder (`Downloads\instagram.com\`, `Downloads\x.com\`, `Downloads\youtube.com\`, `Downloads\reddit.com\`, `Downloads\rednote.com\`, `Downloads\blog.naver.com\`, `Downloads\entertain.naver.com\`, `Downloads\weverse.io\`), and it opens (image shows /
 video plays).
 
 ## Instagram: buttons and downloads
@@ -206,6 +206,24 @@ The article shows its time in Korean time (UTC+9), the file name in your time zo
 | NE10 | Prefer description YYMMDD date on | Download a picture | Same file name as with it off |
 | NE11 | Settings → Naver Entertain off | Look at an open article | Buttons disappear; back on and they return |
 
+## Weverse: buttons and downloads
+
+Logged in to `weverse.io`. Files go to `Downloads\weverse.io\`, named `<community>_--weverse--_<local date with offset>_<n>.jpg`
+(no `_<n>` for single-photo posts). Health check: [`tools/diagnose-weverse.js`](tools/diagnose-weverse.js). Unit tests:
+`node --test media-downloader/tools/tests/weverse.test.js`.
+
+| # | Where | Do | Expect |
+|---|---|---|---|
+| W1 | A Media photo post (`weverse.io/<community>/media/<id>`) with many photos (do **not** scroll) | Click the header Download all button next to Like/Share | All photos in the post save at original resolution (`_0`, `_1`, …), including ones below the fold; toast says "Saved N of N files …" |
+| W2 | Same Media photo post | Click the per-image button on the 2nd photo | One file, `<community>_--weverse--_<date>_1.jpg`; Weverse's photo lightbox does **not** open |
+| W3 | Same Media photo post (`?hl=ko` or English) | Compare filename date with the post's date under the title | Same date and time (with full year and local UTC offset) |
+| W4 | A Media video post (`weverse.io/<community>/media/<id>` with a video / YouTube embed) | Look at the header | No download button |
+| W5 | An Artist post with photos (`weverse.io/<community>/artist/<id>`) | Click the header Download all button, and a per-image button | All photos save in post order (`_0`, `_1`, …); per-image button saves that one photo with the same index without opening the lightbox |
+| W6 | A text-only Artist post | Look at the header | No download button |
+| W7 | A photo Moment (`weverse.io/<community>/moment/<member>/post/<id>`) | Click the button top-right on the Moment | Photo saves; video-only Moments show no button |
+| W8 | A post whose photos have `downloadable=false` | Download it | Photos still save; toast turns **amber** and notes `downloadable=false` |
+| W9 | Settings → Weverse off | Look at an open Weverse post | Buttons disappear immediately; back on and they return |
+
 ## Settings
 
 | # | Do | Expect |
@@ -214,7 +232,7 @@ The article shows its time in Korean time (UTC+9), the file name in your time zo
 | 17 | Set file size to Small, Save, download an image | A small image (about 150–320 px) |
 | 18 | Set Save location to `Media\Social`, Save, download a post | File in `Downloads\Media\Social\instagram.com\`; folders created automatically |
 | 19 | Type `C:\Users\you\Pictures` as Save location and click Save | Red message about Chrome's Downloads folder; "Not saved"; the previous value is still in effect |
-| 20 | Turn Instagram off under Enabled websites, Save | All buttons disappear from open Instagram tabs immediately; turn it back on and they return. Same for X (Twitter), YouTube (posts), Reddit and RedNote |
+| 20 | Turn Instagram off under Enabled websites, Save | All buttons disappear from open Instagram tabs immediately; turn it back on and they return. Same for X (Twitter), YouTube (posts), Reddit, RedNote, Naver Blog, Naver Entertain and Weverse |
 | 21 | Turn on Diagnose mode, Save, download anything | Console (filter `mediadownloader`) shows `[mediadownloader:diagnose]` lines for each step; turn it off again |
 | 21a | Tick **Prefer description YYMMDD date**, Save, reload Settings, then reload the extension | Still ticked after both (settings survive updates) |
 | 21b | With it on, download an Instagram post or reel whose caption has one `YYMMDD` (e.g. `261024 …`) | `createdDate` = that date at 08:00 UTC in your zone (`T160000+0800` in GMT+8); every carousel file the same |
@@ -249,7 +267,7 @@ Prerequisite: helper installed (`native/install.bat` or `native/install.sh`), Ch
 ## When something fails
 
 Follow context.md → **"When Instagram changes something"**, **"When X changes something"**, **"When YouTube changes
-something"**, **"When Reddit changes something"**, **"When RedNote changes something"** **"When Naver changes something"** (Naver Blog) or **"When Naver Entertain changes something"**. In short:
+something"**, **"When Reddit changes something"**, **"When RedNote changes something"**, **"When Naver changes something"** (Naver Blog), **"When Naver Entertain changes something"** or **"When Weverse changes something"**. In short:
 
 1. Read the error toast: it names the call that failed.
 2. Run the site's health check: paste [`tools/diagnose.js`](tools/diagnose.js) (Instagram profile),
@@ -257,7 +275,8 @@ something"**, **"When Reddit changes something"**, **"When RedNote changes somet
    (YouTube channel's Posts tab), [`tools/diagnose-reddit.js`](tools/diagnose-reddit.js) (subreddit) or
    [`tools/diagnose-rednote.js`](tools/diagnose-rednote.js) (RedNote profile) or
    [`tools/diagnose-naver-blog.js`](tools/diagnose-naver-blog.js) (Naver blog post) or
-   [`tools/diagnose-naver-entertain.js`](tools/diagnose-naver-entertain.js) (Naver Entertain article or viewer) into the console.
+   [`tools/diagnose-naver-entertain.js`](tools/diagnose-naver-entertain.js) (Naver Entertain article or viewer) or
+   [`tools/diagnose-weverse.js`](tools/diagnose-weverse.js) (Weverse Media/Artist/Moment post) into the console.
 3. Turn on **Diagnose mode** in Settings, reload the site, retry the failing button and read the console
    (filter `mediadownloader`). A renumbered query is often fixed automatically at this point.
 

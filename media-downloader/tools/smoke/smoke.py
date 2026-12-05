@@ -48,6 +48,7 @@ SITE_FOLDERS = {
     "rednote": "rednote.com",
     "naver-blog": "blog.naver.com",
     "naver-entertain": "entertain.naver.com",
+    "weverse": "weverse.io",
 }
 SITE_DOMAINS = SITE_FOLDERS
 DIAGNOSE_FILES = {
@@ -58,6 +59,7 @@ DIAGNOSE_FILES = {
     "rednote": "diagnose-rednote.js",
     "naver-blog": "diagnose-naver-blog.js",
     "naver-entertain": "diagnose-naver-entertain.js",
+    "weverse": "diagnose-weverse.js",
 }
 CASE_KEYS = {
     "id",
@@ -241,10 +243,11 @@ def parse_toast(text: str, color: str = "") -> Toast:
     if m := re.match(r"Only (\d+) of (\d+) files? saved\.", t):
         return Toast("error", int(m.group(2)), t, color)
     if m := re.match(r"Saved (\d+) of (\d+) files\.", t):
-        kind = "warning" if "not set:" in t else "success"
+        kind = "warning" if ("not set:" in t or "non-downloadable" in t) else "success"
         return Toast(kind, int(m.group(2)), t, color)
     if t.startswith("Saved "):
-        return Toast("warning" if "not set:" in t else "success", 1, t, color)
+        kind = "warning" if ("not set:" in t or "non-downloadable" in t) else "success"
+        return Toast(kind, 1, t, color)
     return Toast(_kind_from_color(color), None, t, color)
 
 

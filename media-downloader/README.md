@@ -29,6 +29,13 @@ Supported websites:
   without spaces) and the article's publish time (in your computer's time zone, with its UTC offset), plus the
   picture's position in the article (in the viewer: the picture's file number). Not supported: GIFs, videos and
   other media.
+- **Weverse** (`weverse.io`, logged in), on Media photo posts (`/<community>/media/<id>`), Artist posts with photos
+  (`/<community>/artist/<id>`) and photo Moments (`/<community>/moment/<member>/post/<id>`): a **Download all** button
+  in the post header that saves every photo of the post at original resolution without having to scroll through long
+  posts, plus a per-image button on each photo (with the same `_<n>` index). Files go to `weverse.io/`, named after the
+  community's URL path (`lesserafim`, `kimseolhyun`, `chuu`, …), `--weverse--` and the post's exact publish time.
+  Photos marked `downloadable=false` by Weverse are still downloaded and flagged with an amber warning toast. Not
+  supported: video media posts, video moments and live streams.
 
 ## Origin
 
@@ -76,7 +83,7 @@ will not move or delete, for example `C:\Users\<you>\mediadownloader`.
 3. Click **Load unpacked** and choose the `mediadownloader` folder (the one that contains `manifest.json`).
 4. Check that the card shows **ID `cedeopcefllcjmmkopihgkkngehmfmmk`**.
 5. Optional: click the puzzle-piece icon in the toolbar and pin mediadownloader. Clicking its icon opens Settings.
-6. Reload any Instagram, X, YouTube, Reddit, RedNote, Naver Blog and Naver Entertain tabs that were already open.
+6. Reload any Instagram, X, YouTube, Reddit, RedNote, Naver Blog, Naver Entertain and Weverse tabs that were already open.
 
 Chrome may show a "Disable developer mode extensions" message at startup; that is normal for unpacked extensions,
 just close it.
@@ -174,7 +181,7 @@ on the Windows side):
 1. Update the files: `git pull` in the repository.
 2. Open `chrome://extensions` (Brave: `brave://extensions`, Edge: `edge://extensions`) → mediadownloader → click the
    **reload** arrow. (Restarting the browser also works.)
-3. Reload the Instagram, X, YouTube, Reddit, RedNote, Naver Blog and Naver Entertain tabs that were open; they keep the old version until reloaded.
+3. Reload the Instagram, X, YouTube, Reddit, RedNote, Naver Blog, Naver Entertain and Weverse tabs that were open; they keep the old version until reloaded.
 
 **If the browser loads a copy of the folder** (e.g. you copied it out of WSL to `C:\Users\<you>\mediadownloader`, as
 step 1 of the Windows installation suggests), `git pull` does not reach that copy:
@@ -214,6 +221,10 @@ to load the repository, or you loaded the repository's old `Media Downloader` fo
 - 0.4.0: RedNote multi-photo posts now have a download button on each slide of the opened post's carousel, so you can
   re-download individual photos (and a live photo's clip) that failed in a batch, with the same filename and `_<n>`
   number. Reload open RedNote tabs after updating.
+- 0.5.0: Added **Weverse** (`weverse.io`) support for Media photo posts, Artist posts with photos and photo Moments:
+  a **Download all** button in the header saves all original-resolution photos at once (without scrolling), alongside
+  per-image buttons using the same `_<n>` index, named `<community>_--weverse--_<date>`. Photos marked
+  `downloadable=false` are still saved and trigger an amber warning toast. Reload open Weverse tabs after updating.
 - Optional: run the smoke test's health checks (`tools/diagnose*.js`), or the automated run `tools/smoke/smoke.py`, to confirm everything works.
 - The exiftool helper needs nothing: the browser starts it fresh for every download, so changes to it apply at once
   (if the browser loads a copy of the folder, copy `native/` along with the rest).
@@ -229,7 +240,8 @@ to load the repository, or you loaded the repository's old `Media Downloader` fo
 | Symptom | Fix |
 |---|---|
 | ID on the extension card is not `cedeopcefllcjmmkopihgkkngehmfmmk` | You loaded a different folder or an old copy: remove it and load the folder whose `manifest.json` has a `"key"` |
-| No download buttons on Instagram, X, YouTube, Reddit, RedNote, Naver Blog or Naver Entertain | Reload the tab; check Settings → Enabled websites; check `chrome://extensions` for errors |
+| No download buttons on Instagram, X, YouTube, Reddit, RedNote, Naver Blog, Naver Entertain or Weverse | Reload the tab; check Settings → Enabled websites; check `chrome://extensions` for errors |
+| No buttons on a Weverse page | Only Media photo posts (`/<community>/media/<id>`), Artist posts with photos (`/<community>/artist/<id>`) and photo Moments get buttons. Video media posts, video moments, text-only posts and locked/membership-only posts have no buttons. Reload the tab after updating the extension |
 | No buttons on a Naver blog post | Only posts written in Naver's current editor (SmartEditor ONE) get buttons, and only for JPG and PNG pictures; old posts, GIFs and stickers are left out. On the desktop site the post is inside a frame: reload the tab after updating the extension |
 | No buttons on a Naver Entertain page | Only news articles, photo articles and the photo viewer get buttons, and only for JPG and PNG pictures. Photo-list pages and the album viewer (`/photo/viewer?albumId=…`) are not supported. Reload the tab after updating the extension |
 | Test: "the exiftool helper is not installed …" | Run the installer, then fully restart Chrome (also from the tray on Windows) |
@@ -246,28 +258,29 @@ caption, e.g. `261024 Yujin - Fansign Event`. With this on, if the description h
 that date at 08:00 UTC (16:00 in GMT+8, shown in your zone in the filename) is used instead of the upload time, for the filename's `createdDate` and (with exiftool) the
 photo and video dates of every file in the post. No date, or more than one: the upload time is used as before.
 The description is the caption on Instagram, the post **title** on Reddit, and the post text on X. YouTube posts,
-RedNote, Naver Blog and Naver Entertain posts (and any site added later) always use the upload time.
+RedNote, Naver Blog, Naver Entertain and Weverse posts (and any site added later) always use the upload time.
 The date may be anywhere in the text, also as a hashtag (`#261024`); digits glued to other letters or digits
 (`20261024`, `IMG261024`) and links are ignored.
 
 ## When downloads stop working
 
-Instagram, X, YouTube, Reddit, RedNote, Naver Blog and Naver Entertain change their web apps often. Follow context.md →
+Instagram, X, YouTube, Reddit, RedNote, Naver Blog, Naver Entertain and Weverse change their web apps often. Follow context.md →
 ["When Instagram changes something"](context.md#when-instagram-changes-something),
 ["When X changes something"](context.md#when-x-changes-something) or
 ["When YouTube changes something"](context.md#when-youtube-changes-something),
 ["When Reddit changes something"](context.md#when-reddit-changes-something) or
 ["When RedNote changes something"](context.md#when-rednote-changes-something) or
 ["When Naver changes something"](context.md#when-naver-changes-something) (Naver Blog) or
-["When Naver Entertain changes something"](context.md#when-naver-entertain-changes-something): read the error toast, run the health
+["When Naver Entertain changes something"](context.md#when-naver-entertain-changes-something) or
+["When Weverse changes something"](context.md#when-weverse-changes-something): read the error toast, run the health
 check (`tools/diagnose.js`, `tools/diagnose-x.js`, `tools/diagnose-youtube.js`, `tools/diagnose-reddit.js`,
-`tools/diagnose-rednote.js`, `tools/diagnose-naver-blog.js`, `tools/diagnose-naver-entertain.js`), and turn on Diagnose mode in Settings.
+`tools/diagnose-rednote.js`, `tools/diagnose-naver-blog.js`, `tools/diagnose-naver-entertain.js`, `tools/diagnose-weverse.js`), and turn on Diagnose mode in Settings.
 
 ## Files
 
 | Path | What it does |
 |---|---|
-| `manifest.json` | Permissions (`downloads`, `storage`, `nativeMessaging`, Instagram, X, YouTube, Reddit and RedNote host access (Naver Blog and Naver Entertain need none), `api.redgifs.com` for RedGifs clips on Reddit, and `ci.xiaohongshu.com` to check RedNote original photos) and content scripts |
+| `manifest.json` | Permissions (`downloads`, `storage`, `nativeMessaging`, Instagram, X, YouTube, Reddit and RedNote host access (Naver Blog, Naver Entertain and Weverse need none), `api.redgifs.com` for RedGifs clips on Reddit, and `ci.xiaohongshu.com` to check RedNote original photos) and content scripts |
 | `background.js` | Saves files with `chrome.downloads` and decides the folder of every download |
 | `shared/settings.js` | Settings defaults, filename/folder building; shared by all parts |
 | `shared/report.js` | The final download message (files saved, failed, dated), shared by every site |
@@ -285,13 +298,15 @@ check (`tools/diagnose.js`, `tools/diagnose-x.js`, `tools/diagnose-youtube.js`, 
 | `sites/naver-blog.js` | Naver Blog buttons and file selection (one button per picture; everything is read from the page, no requests; runs in every frame because the desktop post is in an iframe) |
 | `sites/naver-entertain.js` | Naver Entertain buttons and file selection (one button per article picture, one for the viewer's active picture; everything is read from the page, no requests) |
 | `shared/naver.js` | Helpers shared by the two Naver sites (file extension, Korean time parser, press-name space removal) |
-| `tools/diagnose.js`, `tools/diagnose-x.js`, `tools/diagnose-youtube.js`, `tools/diagnose-reddit.js`, `tools/diagnose-rednote.js`, `tools/diagnose-naver-blog.js`, `tools/diagnose-naver-entertain.js` | Health checks to paste into the console on Instagram / X / YouTube / Reddit / RedNote / Naver Blog / Naver Entertain when downloads stop working (not part of the extension's runtime) |
+| `sites/weverse.js` | Weverse buttons and file selection (header download-all button + per-image buttons on Media photo posts, Artist posts and photo Moments; amber warning when `downloadable=false`) |
+| `sites/weverse-page.js` | Helper running in Weverse's page context that reads the opened post from Weverse's React Query cache and fiber tree |
+| `tools/diagnose.js`, `tools/diagnose-x.js`, `tools/diagnose-youtube.js`, `tools/diagnose-reddit.js`, `tools/diagnose-rednote.js`, `tools/diagnose-naver-blog.js`, `tools/diagnose-naver-entertain.js`, `tools/diagnose-weverse.js` | Health checks to paste into the console on Instagram / X / YouTube / Reddit / RedNote / Naver Blog / Naver Entertain / Weverse when downloads stop working (not part of the extension's runtime) |
 | `tools/smoke/` | Automated smoke test (`smoke.py`, pages in `cases.toml`, logs in `logs/`); see [smoke-test.md](smoke-test.md) "Automated run" (not part of the extension's runtime) |
-| `tools/tests/` | Unit tests for the description-date parser in `shared/settings.js` the Naver helpers (`shared/naver.js`, `sites/naver-blog.js`, `sites/naver-entertain.js`) and the RedNote helpers (`sites/rednote.js`, `sites/rednote-page.js`): `node --test media-downloader/tools/tests/*.test.js` (Node 20+, no dependencies; not part of the extension's runtime) |
+| `tools/tests/` | Unit tests for the description-date parser in `shared/settings.js`, the Naver helpers (`shared/naver.js`, `sites/naver-blog.js`, `sites/naver-entertain.js`), the RedNote helpers (`sites/rednote.js`, `sites/rednote-page.js`) and the Weverse helpers (`sites/weverse.js`, `sites/weverse-page.js`): `node --test media-downloader/tools/tests/*.test.js` (Node 20+, no dependencies; not part of the extension's runtime) |
 
 See [context.md](context.md) for how downloading works per site and [smoke-test.md](smoke-test.md) for the
 checklist to confirm everything still works.
 
 ---
 
-_Developed with assistance from AI (Claude Opus 5.5 in Claude Code, Gemini 4 Hydrogen in Antigravity)._
+_Developed with assistance from AI (Claude Opus 5.5 in Claude Code, Gemini 4 Hydrogen in Antigravity, Gemini 4 Neon in Antigravity)._

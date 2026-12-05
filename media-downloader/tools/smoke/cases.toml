@@ -4,7 +4,7 @@
 #
 # Fields of every [[case]]:
 #   id           unique name, used by --only and in the logs (required)
-#   site         instagram | x | youtube | reddit | rednote | naver-blog | naver-entertain (required); decides the ~/Downloads/<folder> (the site's first host) and the health check
+#   site         instagram | x | youtube | reddit | rednote | naver-blog | naver-entertain | weverse (required); decides the ~/Downloads/<folder> (the site's first host) and the health check
 #   url          page to open in a new tab (required unless interactive = true)
 #   interactive  true: print `prompt`, wait for Enter, then attach to your open tab of that site (default false)
 #   prompt       what to tell you to open (required when interactive = true)
@@ -144,3 +144,29 @@ prompt = "Open a Naver Entertain photo viewer page (m.entertain.naver.com/entert
 kind = "viewer"
 expect_count = 1
 expect_ext = ["jpg", "png"]
+
+[[case]]
+id = "weverse-media-all"
+site = "weverse"
+interactive = true
+prompt = "Open a Weverse Media photo post (weverse.io/<community>/media/<postId>) while logged in."
+kind = "post"
+diagnose = true
+
+# No diagnose here: cases.toml allows one diagnose case per site, and weverse-media-all runs it.
+[[case]]
+id = "weverse-media-image"
+site = "weverse"
+interactive = true
+prompt = "Open a Weverse Media photo post (weverse.io/<community>/media/<postId>) while logged in."
+kind = "image"
+index = 0
+expect_count = 1
+expect_ext = ["jpg", "png", "webp", "gif"]
+
+[[case]]
+id = "weverse-artist-post"
+site = "weverse"
+interactive = true
+prompt = "Open a Weverse Artist post with photos (weverse.io/<community>/artist/<postId>) while logged in."
+kind = "post"

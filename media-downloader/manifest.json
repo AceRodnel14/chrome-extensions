@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "mediadownloader",
-  "version": "0.4.0",
-  "description": "Download original-resolution images and videos with one click from Instagram, X (Twitter), YouTube posts, Reddit, RedNote, Naver Blog and Naver Entertain.",
+  "version": "0.5.0",
+  "description": "Download original-resolution images and videos with one click from Instagram, X (Twitter), YouTube posts, Reddit, RedNote, Naver Blog, Naver Entertain and Weverse.",
   "permissions": [
     "downloads",
     "storage",
@@ -162,6 +162,27 @@
         "shared/naver.js",
         "sites/naver-entertain.js"
       ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://weverse.io/*"
+      ],
+      "js": [
+        "shared/settings.js",
+        "shared/report.js",
+        "sites/weverse.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://weverse.io/*"
+      ],
+      "js": [
+        "sites/weverse-page.js"
+      ],
+      "world": "MAIN",
       "run_at": "document_idle"
     }
   ],

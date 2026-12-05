@@ -1,7 +1,7 @@
 # How mediadownloader gets files
 
 This file explains, per website, where the download buttons come from, which APIs are called to find the
-original files, and how the files are saved. Supported: Instagram, X (Twitter), YouTube posts, Reddit, RedNote, Naver Blog and Naver Entertain; add a section
+original files, and how the files are saved. Supported: Instagram, X (Twitter), YouTube posts, Reddit, RedNote, Naver Blog, Naver Entertain and Weverse; add a section
 per new site.
 
 Last verified against the live sites: **2026-10-30** (Chrome 156): Instagram, X, YouTube posts and Reddit.
@@ -31,7 +31,7 @@ X re-verified **2026-11-21** (Chrome 156) in both its old and new web app.
 | Part | Where it comes from |
 |---|---|
 | Save location | Settings. Optional. Relative only: `chrome.downloads` rejects absolute paths, so `C:\…` is refused in Settings. `\` and `/` both work; `..`, unsafe characters and Windows reserved names (CON, NUL, …) are cleaned. |
-| Website folder | For button downloads: the site's main host (`MDSettings.SITES[].hosts[0]`, e.g. `instagram.com`, `x.com`, `youtube.com`, `reddit.com`, `rednote.com`, `blog.naver.com`, `entertain.naver.com`). For every other download: the domain of the file's URL without `www.` (download-organizer's rule). |
+| Website folder | For button downloads: the site's main host (`MDSettings.SITES[].hosts[0]`, e.g. `instagram.com`, `x.com`, `youtube.com`, `reddit.com`, `rednote.com`, `blog.naver.com`, `entertain.naver.com`, `weverse.io`). For every other download: the domain of the file's URL without `www.` (download-organizer's rule). |
 | Filename | The filename pattern from Settings with `username`, `createdDate`, `website` filled in, plus `_<index>` for carousels and story sets. `createdDate` is the publish time, or the description date when that setting is on (see "Description date"). |
 
 ### Folders for all other downloads (download-organizer)
@@ -53,7 +53,7 @@ Chrome **native messaging**: `native/mediadownloader_exiftool.py`, registered un
 `manifest.json`; unpacked extensions otherwise get a different ID per folder).
 
 1. The content script sends each file with `takenAt` (Unix seconds = publish time: Instagram `taken_at`, X `created_at`,
-   YouTube's post page `publishDate`, Reddit `created_utc`, RedNote the note's `time`, Naver Blog and Naver Entertain the post's publish time).
+   YouTube's post page `publishDate`, Reddit `created_utc`, RedNote the note's `time`, Naver Blog and Naver Entertain the post's publish time, Weverse `publishedAt`).
 2. `background.js` starts the downloads and records the click's download IDs as one batch in `chrome.storage.session`
    (survives the worker being stopped during long downloads). Every click gets a batch, with or without exiftool.
 3. When every download of the batch is `complete` or `interrupted` (`chrome.downloads.onChanged`), the completed
@@ -76,7 +76,7 @@ passes the post's description to `MDSettings.postTime(realSeconds, text, setting
 | Reddit | the post **title** (for a crosspost, the original post's title, where the files and date already come from) |
 | X | the post text (`note_tweet` for long posts, else `full_text`; for a repost, the original post) |
 
-Only these three sites call `postTime`. YouTube, RedNote, Naver Blog and Naver Entertain posts always keep the real publish time (for Naver the description date does not apply at all), and a site added later does not use the option unless the user decides it should.
+Only these three sites call `postTime`. YouTube, RedNote, Naver Blog, Naver Entertain and Weverse posts always keep the real publish time (for Naver and Weverse the description date does not apply at all), and a site added later does not use the option unless the user decides it should.
 
 `MDSettings.descriptionDate(text)` removes URLs (`https?://…`, including t.co links), then looks for six digits
 `YYMMDD` with no letter or digit directly before or after (`#261107`, `[261107]`, `261107_x` count; `20261107`,
@@ -894,3 +894,79 @@ Unsupported today: videos, animated GIFs and other media (none seen in the sampl
 players), the photo list pages, the album viewer `/photo/viewer?albumId=…`, and uploads that are not JPG or PNG. Viewer
 dates have minute precision only. Whether `hname` equals the footer name for every outlet, and `hname` after a
 client-side route change, are unverified.
+
+---
+
+## Weverse
+
+Last verified against live `weverse.io`: **2026-12-05** (Chrome). Content scripts on `https://weverse.io/*`:
+`sites/weverse.js` (isolated world, after `shared/settings.js` and `shared/report.js`) and `sites/weverse-page.js`
+(`world: "MAIN"`). No host permissions are needed (`chrome.downloads` downloads the CDN URLs directly; no network
+requests are made by the extension).
+
+### Where buttons appear
+
+Only pages with at least one downloadable photo get buttons:
+
+- **Media photo posts** (`/<community>/media/<postId>`, `postType === "IMAGE"`):
+  - Header **Download all** button (`data-md-kind="post"`) inside `.media-post-header-_-reaction_wrap` (next to Like
+    and Share). Downloads every photo in the post at once without scrolling.
+  - Per-image button (`data-md-kind="image"`) top-right on each `.media-image-simple-list-_-link` holder whose `<img>`
+    has loaded its `wevpstatic.net` URL (lazy-loaded images get their button automatically as you scroll via
+    `MutationObserver` on `src`).
+  - Video media posts (`postType` `"VIDEO"`, `"YOUTUBE"`, `"LIVE"`) get no buttons.
+- **Artist posts with photos** (`/<community>/artist/<postId>`):
+  - Header **Download all** button (`data-md-kind="post"`) in `.community-artist-postId-_-header`.
+  - Per-image button (`data-md-kind="image"`) top-right on each `.WidgetMedia.WidgetPhoto` block.
+  - Text-only artist posts get no buttons.
+- **Moment posts with photos** (`/<community>/moment/<memberId>/post/<postId>`):
+  - **Download** button (`data-md-kind="post"`) top-right on `.moment-list-view-_-moment_item` when the moment has a
+    photo (`extension.moment.photo`, `extension.momentW2.photo`, `extension.moment.photos` or `attachment.photo`).
+  - Video-only moments (which only carry `video.uploadInfo.imageUrl` thumbnails) get no buttons.
+
+### Reading the post (no network requests)
+
+Weverse is a React SPA backed by TanStack React Query. `sites/weverse-page.js` (MAIN world) listens for
+`md:weverse-post` with `data-md-want="<postId>"`, finds the `QueryClient` near the top of `#root`'s React container
+fiber tree, and reads the cached post object (`state.data.postId === wantId`, with a fiber-walk fallback). It writes a
+small sanitized JSON object to `data-md-post` containing only `postId`, `postType`, `sectionType`, `publishedAt`,
+`locked`, `membershipOnly`, `communityUrlPath`, `body`, `mediaPhotos`, `attachmentPhotos` and `momentPhotos`.
+
+### Picking files, names and dates
+
+- **Original URLs:** Weverse serves resized previews (`?type=w1414`) in the DOM, while the cached post object holds
+  the original `https://phinf.wevpstatic.net/...` (or `*.pstatic.net`) URLs without `?type=`. `safeImageUrl` accepts
+  only `https:` URLs on `wevpstatic.net`, `*.wevpstatic.net`, `pstatic.net` or `*.pstatic.net` and strips any query or
+  hash.
+- **Ordering:** Media posts use `extension.image.photos` in array order. Artist posts order `attachment.photo` by
+  `<w:attachment type="photo" id="..." />` tags in `body` (appending any remaining keys). Both header and per-image
+  buttons use the exact same 0-based index (`_0`, `_1`, … for multi-photo posts; omitted for single-photo posts).
+- **Username & website:** `username` is `community.urlPath` (e.g. `lesserafim`, `kimseolhyun`, `chuu`, falling back to
+  the URL path segment). `website` is `weverse` (`MDSettings.websiteName("weverse.io")`), folder `weverse.io/`.
+- **Date:** `publishedAt` (epoch ms) formatted via `MDSettings.formatDate(publishedAt)` and passed as
+  `takenAt = Math.floor(publishedAt / 1000)` for exiftool. The description-date option does not apply.
+- **`downloadable=false` warning:** Photos with `downloadable === false` are still downloaded. When the batch finishes,
+  `applyDownloadableWarning` appends `"Marked non-downloadable by Weverse (downloadable=false)."` (or
+  `"N of M marked non-downloadable by Weverse (downloadable=false)."`) and upgrades a green `success` toast to amber
+  (`warning`).
+
+### When Weverse changes something
+
+Run [`tools/diagnose-weverse.js`](tools/diagnose-weverse.js) on a Weverse Media photo post, Artist photo post or photo
+Moment (F12 → Console → paste). It makes no requests and reports the route, page bridge result (`queryCache` vs `fiber`),
+`publishedAt`, photo count (`downloadable=false` count), and button containers. Its helpers mirror `sites/weverse.js`;
+keep them in sync. Unit tests: `node --test media-downloader/tools/tests/weverse.test.js`.
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Page bridge returns "post not in page state yet" | React root id (`#root`) or React Query provider prop name changed | Inspect `#root` fibers; update `findQueryClient` / `findInFiber` in `sites/weverse-page.js` |
+| No Download all button on Media post | `.media-post-header-_-reaction_wrap` renamed | Inspect `.media-post-header-_-title_area`; update selector in `sites/weverse.js` |
+| No per-image buttons on Media/Artist post | `.media-image-simple-list-_-link` or `.WidgetMedia.WidgetPhoto` renamed | Inspect the photo list DOM; update selectors in `sites/weverse.js` |
+| "Photo lookup failed: …" on an image | CDN moved off `wevpstatic.net` / `pstatic.net` | Check `img.src` and cached `photo.url`; update `ALLOWED_IMAGE_HOST` |
+| Wrong photo order on Artist posts | Attachment tag format in `post.body` changed | Inspect `post.body`; update `attachmentPhotoOrder` |
+
+### Future improvements
+
+Unsupported today: video media posts, video moments, live streams, Fan feed posts (`/feed/<id>`) and community notice
+pages. Photo Moments were verified against Weverse's schema (`extension.moment.photo` / `extension.momentW2.photo`),
+while live LE SSERAFIM Moments sampled on 2026-12-05 were video moments.

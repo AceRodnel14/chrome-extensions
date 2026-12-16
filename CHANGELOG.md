@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.5.0 - 2026-12-05
+- Merge requests make code-check reports available to reviewers.
 - Added Weverse photo download support to Media Downloader, including one-click download of all photos in an opened post. (MR !12)
 
 ## 0.4.1 - 2026-11-26

@@ -329,12 +329,11 @@ matches the old or the new markup.
 |---|---|---|
 | Post element | `article[data-testid="tweet"]`; main post on a post page has `tabindex="-1"` | `<article>` without `data-testid`; the main post's wrapper (the article's parent) has `tabindex="-1"` |
 | Action bar | `[role="group"]` with `[data-testid="reply"]` and `like`/`unlike` | `[role="group"]` with `[data-engagement-action="reply"]` and `like` (`unlike` assumed for liked posts, not seen) |
-| Post id | Link around the post's `<time>` | No `<time>`: the reply control `a[href="/compose/post?in_reply_to=<id>"]`, else the bar's `/<user>/status/<id>/analytics` link |
+| Post id | Link around the post's `<time>` | The outer `[role="article"]` card's `data-href` permalink. Older variants can use the reply control `a[href="/compose/post?in_reply_to=<id>"]` or the bar's `/<user>/status/<id>/analytics` link |
 | Page data | Redux store and React props (below) | None reachable (no `#react-root`, no fiber keys): every click makes **one** API lookup |
 | `main.*.js` (queryId discovery) | Yes | No: the built-in queryId is used |
 
-A quoted post has only a plain `/<user>/status/<id>` link (no reply control, no analytics link), so it is never taken
-as the post's own id.
+The outer card's `data-href` identifies the post even when the card body contains `/<user>/status/<id>` links to a quoted post.
 
 ### Where the post data comes from
 
@@ -388,7 +387,7 @@ line) and the built-in id is kept; `tools/diagnose-x.js` tests the lookup with i
 
 | Button | Placement | What it downloads |
 |---|---|---|
-| Post (timelines, post page, search, …) | Every `[role="group"]` that is an action bar of either app (see "Two web apps"; `barKind` in `sites/x.js`), appended after Share; icon colour copied from the Reply icon | All photos/videos of the post. Id from the link around the post's `<time>` (old app), else the reply control or analytics link (new app); a quoted post's link is never used, so the outer post is; on a post page the main post (`tabindex="-1"` on the article or its parent) falls back to the URL; then React props |
+| Post (timelines, post page, search, …) | Every `[role="group"]` that is an action bar of either app (see "Two web apps"; `barKind` in `sites/x.js`), appended after Share; icon colour copied from the Reply icon | All photos/videos of the post. Id from the outer card's `data-href`, then the link around the post's `<time>`, reply control, or analytics link. On a post page the main post (`tabindex="-1"` on the article or its parent) can fall back to the URL. When available, React page data supplies the post directly. |
 | Photo/video viewer (`/<user>/status/<id>/photo/<n>`) | Same action bar inside the `[role="dialog"]`, no `<article>` | Only the photo or video on screen (`n` from the URL, which changes as you page through). The viewer's side panel has a second, hidden copy |
 | Media tab → Photos grid (`/<user>/media?filter=photo`) | Tiles: `a[href*="/status/<id>/photo/1"]` (or `/video/1`) at least 100×100 px and not inside an `<article>`; bottom-right, shown on hover | All files of that post (the tile's link gives the id). The Media tab's default "Videos" view lists normal posts, which get post buttons |
 | Profile picture | Badge on `a[href="/<user>/photo"]` that holds a `profile_images` `<img>` | 400×400 original |

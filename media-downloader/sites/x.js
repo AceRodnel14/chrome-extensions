@@ -68,12 +68,23 @@
     return ["old", "new"].find((ui) => BAR_PARTS[ui].every((selector) => has(selector))) || null;
   }
 
-  // New UI: the post's own id from links inside its action bar / header. A quoted post's link is never used:
-  // the reply control ("/compose/post?in_reply_to=<id>") and the analytics link belong to the post itself.
+  // New UI: the card's navigation target is the outer post, even when it contains a quoted post.
+  const postCardId = (href) => /^\/[^/?#]+\/status\/(\d+)(?:[?#].*)?$/.exec(href || "")?.[1] || null;
   const idFromReplyHref = (href) => /^\/compose\/post\?(?:.*&)?in_reply_to=(\d+)(?:&|$)/.exec(href || "")?.[1] || null;
   const idFromAnalyticsHref = (href) => /^\/[^/]+\/status\/(\d+)\/analytics$/.exec(href || "")?.[1] || null;
 
-  const helpers = { route, barKind, idFromReplyHref, idFromAnalyticsHref };
+  function idFromArticle(article) {
+    const card = article?.closest('[role="article"][data-href]');
+    const cardId = postCardId(card?.getAttribute("data-href"));
+    if (cardId) return cardId;
+
+    const link = article?.querySelector('a[href*="/status/"] time')?.closest("a");
+    if (link) return route(link.href).id;
+    const reply = article?.querySelector('[data-engagement-action="reply"] a')?.getAttribute("href");
+    return idFromReplyHref(reply) || idFromAnalyticsHref(article?.querySelector('a[href$="/analytics"]')?.getAttribute("href"));
+  }
+
+  const helpers = { route, barKind, idFromArticle, idFromReplyHref, idFromAnalyticsHref };
   // Unit tests load this file with a `module` object; a content script has none.
   if (typeof module !== "undefined" && module.exports) {
     module.exports = helpers;
@@ -226,15 +237,6 @@
     const found = raw ? JSON.parse(raw) : null;
     if (found?.error) diag("reading the page data failed", found.error);
     return found?.id ? found : null;
-  }
-
-  // The post's own id in an <article>. Old UI: the link around its <time> (a quoted post's has none).
-  // New UI (no <time>): the reply control's and the analytics link's targets, which are the post's own.
-  function idFromArticle(article) {
-    const link = article?.querySelector('a[href*="/status/"] time')?.closest("a");
-    if (link) return route(link.href).id;
-    const reply = article?.querySelector('[data-engagement-action="reply"] a')?.getAttribute("href");
-    return idFromReplyHref(reply) || idFromAnalyticsHref(article?.querySelector('a[href$="/analytics"]')?.getAttribute("href"));
   }
 
   // ---------------------------------------------------------------- media → files

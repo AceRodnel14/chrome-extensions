@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.1 - 2026-12-21
+- Fixed Media Downloader so photos and videos can be saved directly from the X Home feed without opening each post.
+
 ## 0.5.0 - 2026-12-05
 - Merge requests make code-check reports available to reviewers.
 - Added Weverse photo download support to Media Downloader, including one-click download of all photos in an opened post. (MR !12)

@@ -133,12 +133,13 @@
   const bar = article && [...article.querySelectorAll('[role="group"]')].find(isBar);
   add("Action bar", bar ? "PASS" : article ? "FAIL" : "SKIP",
     bar ? [...bar.querySelectorAll("[data-testid], [data-engagement-action]")].map((e) => e.dataset.testid || e.dataset.engagementAction).filter((t) => !t.startsWith("app-")).join(", ") : article ? 'no [role="group"] with reply and like in the post' : "no post loaded");
-  // New UI: the post's own id comes from the reply control (/compose/post?in_reply_to=<id>) or the analytics link.
+  // New UI: use the card's permalink, with the reply control and analytics link as fallbacks (sites/x.js).
   const uiTweetId = newUi && article
-    ? (article.querySelector('[data-engagement-action="reply"] a')?.getAttribute("href")?.match(/^\/compose\/post\?(?:.*&)?in_reply_to=(\d+)(?:&|$)/)?.[1] ||
+    ? (article.closest('[role="article"][data-href]')?.getAttribute("data-href")?.match(/^\/[^/?#]+\/status\/(\d+)(?:[?#].*)?$/)?.[1] ||
+       article.querySelector('[data-engagement-action="reply"] a')?.getAttribute("href")?.match(/^\/compose\/post\?(?:.*&)?in_reply_to=(\d+)(?:&|$)/)?.[1] ||
        article.querySelector('a[href$="/analytics"]')?.getAttribute("href")?.match(/\/status\/(\d+)\/analytics$/)?.[1])
     : null;
-  if (newUi && article) add("Post id from the post's own links", uiTweetId ? "PASS" : "FAIL", uiTweetId || "no in_reply_to reply link and no /status/<id>/analytics link in the post");
+  if (newUi && article) add("Post id from the post's own links", uiTweetId ? "PASS" : "FAIL", uiTweetId || "no post permalink on the card, in_reply_to reply link, or analytics link");
 
   // ---- the fallback API query
   const mainSrc = [...document.scripts].map((s) => s.src).find((u) => /\/client-web\/main\.[\w]+\.js/.test(u));

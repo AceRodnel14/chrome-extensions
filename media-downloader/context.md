@@ -151,9 +151,9 @@ Content scripts on `https://*.instagram.com/*`:
 
 - `sites/instagram.js`: isolated world. Buttons, API calls, file selection.
 - `sites/instagram-page.js`: runs in the page's own world (`"world": "MAIN"`), because only there can React props be
-  read. The isolated script dispatches `md:resolve` on an element; the helper walks the element's React fiber
-  (`__reactFiber$…` → `.return` …), finds the nearest props object with a media `code` (shortcode) or numeric `pk`,
-  and writes it to the element's `data-md-media` attribute.
+  read. The isolated script dispatches `md:resolve` on an element; the helper finds the nearest React fiber on the
+  element or its ancestors (`__reactFiber$…` → `.return` …), finds the nearest props object with a media `code`
+  (shortcode) or numeric `pk`, and writes it to the element's `data-md-media` attribute.
 
 All requests are made from the content script on `www.instagram.com`, so they carry the user's logged-in cookies.
 Nothing is sent anywhere except Instagram and its CDN.
@@ -201,9 +201,9 @@ posts' shortcodes carry a 28-character suffix that is dropped first.
 
 | Button | Placement (found without Instagram's generated class names) | What it downloads |
 |---|---|---|
-| Feed post, post page | Action bar = nearest ancestor of the Like icon (`svg[aria-label="Like"]`) that also holds Save; button appended to the Like/Comment/Share group | Shortcode from React props of the Like icon, else the post's permalink in the `<article>`, else the URL |
+| Feed post, post page | Action bar = nearest ancestor of a full-size Like icon (`svg[aria-label="Like"]`, skipping <20 px comment Likes) that holds Save and only one Like icon; button appended to the Like/Comment/Share group | Shortcode from React props of the Like icon, else the post's permalink in the `<article>`, else the URL |
 | Reels viewer (`/reels/`) | Same action bar, vertical layout: inserted above Save | Shortcode from React props (`media.code`). The URL often stays `/reels/` and the DOM has no link to the reel, so React is the only source. |
-| Grid tile (profile Posts/Reels/Tagged, explore) | Any `a[href*="/p/"]` / `a[href*="/reel/"]` at least 100×100 px; bottom-right, shown on hover | Shortcode from the tile's link. Reels-tab tiles draw the thumbnail as a CSS background, so no `<img>` is required. |
+| Grid tile (profile Posts/Reels/Tagged, explore) | Any `a[href*="/p/"]` / `a[href*="/reel/"]` at least 100×100 px (promoted from `display: inline` to `block` so absolute positioning stays inside the tile); bottom-right, shown on hover | Shortcode from the tile's link. Reels-tab tiles draw the thumbnail as a CSS background, so no `<img>` is required. |
 | Story / highlight | Fixed, top-right under the viewer's close button, while the URL is `/stories/…` | See below |
 | Profile picture | Badge on the bottom-right of the avatar (`img[alt="<username>'s profile picture"]`) | HD URL from the page's embedded JSON if present, else the profile GraphQL query (user ID from the page's `profilePage_<id>`, verified against the username, else looked up by search), else the on-page 150 px thumbnail |
 

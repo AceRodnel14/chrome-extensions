@@ -19,13 +19,26 @@
     return null;
   }
 
+  function findFiber(el) {
+    for (let node = el; node; node = node.parentElement) {
+      const fiberKey = Object.keys(node).find((k) => k.startsWith("__reactFiber"));
+      if (fiberKey) return node[fiberKey];
+    }
+    return null;
+  }
+
   function resolve(el) {
-    const fiberKey = Object.keys(el).find((k) => k.startsWith("__reactFiber"));
-    for (let fiber = fiberKey && el[fiberKey], depth = 0; fiber && depth < 80; fiber = fiber.return, depth++) {
+    for (let fiber = findFiber(el), depth = 0; fiber && depth < 80; fiber = fiber.return, depth++) {
       const found = scan(fiber.memoizedProps, 0, new Set());
       if (found) return found;
     }
     return null;
+  }
+
+  // Unit tests load this file with a `module.exports.forTest` marker; the page's own globals never have one.
+  if (typeof module !== "undefined" && module.exports?.forTest === true) {
+    Object.assign(module.exports, { scan, findFiber, resolve });
+    return;
   }
 
   document.addEventListener(

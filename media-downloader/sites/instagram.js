@@ -29,17 +29,33 @@
 
   const RESERVED = new Set(["accounts", "direct", "explore", "legal", "about", "p", "reel", "reels", "stories", "tv", "challenge", "emails", "session", "your_activity"]);
 
-  let settings = MDSettings.DEFAULTS;
-  let learnedDocIds = {};
-  const enabled = () => settings.sites[SITE_ID] !== false;
+  const LIKE_SEL = 'svg[aria-label="Like"], svg[aria-label="Unlike"]';
+  const SAVE_SEL = 'svg[aria-label="Save"], svg[aria-label="Remove"]';
 
-  // Diagnose mode only: explain every call in the console.
-  const diag = (...args) => settings.diagnoseMode && console.info("[mediadownloader:diagnose]", ...args);
+  // Comment Like icons are 12–16px; post/reel action-bar Like icons are 24px.
+  function isCommentLike(like) {
+    const r = like?.getBoundingClientRect?.();
+    return Boolean(r && r.width > 0 && r.width < 20);
+  }
 
-  // ---------------------------------------------------------------- routes
+  // Walk up from a Like icon to its action bar (the nearest container holding Save/Remove, never an outer wrapper holding multiple Like icons).
+  function findActionBar(like, body = typeof document !== "undefined" ? document.body : null) {
+    if (!like || isCommentLike(like)) return null;
+    let bar = like.parentElement;
+    while (bar && bar !== body && !bar.querySelector(SAVE_SEL)) bar = bar.parentElement;
+    if (!bar || bar === body || bar.tagName === "ARTICLE") return null;
+    if (bar.querySelectorAll(LIKE_SEL).length !== 1) return null;
+    return bar;
+  }
+
+  // Inline <a> wrappers around block tile children collapse their absolute containing block to 0×0, placing the tile button outside the tile.
+  function ensureTileContainer(a, cs = getComputedStyle(a)) {
+    if (cs.position === "static") a.style.position = "relative";
+    if (cs.display === "inline") a.style.display = "block";
+  }
 
   function route(href = location.href) {
-    const url = new URL(href, location.origin);
+    const url = new URL(href, typeof location !== "undefined" ? location.origin : "https://www.instagram.com");
     const [a, b, c] = url.pathname.split("/").filter(Boolean);
     if (!a) return { type: "home" };
     if (a === "stories") {
@@ -52,6 +68,19 @@
     if (b === "p" || b === "reel") return { type: "post", code: c || null, username: a };
     return { type: "profile", username: a };
   }
+
+  // Unit tests load this file with a `module` object; a content script has none.
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { route, isCommentLike, findActionBar, ensureTileContainer };
+    return;
+  }
+
+  let settings = MDSettings.DEFAULTS;
+  let learnedDocIds = {};
+  const enabled = () => settings.sites[SITE_ID] !== false;
+
+  // Diagnose mode only: explain every call in the console.
+  const diag = (...args) => settings.diagnoseMode && console.info("[mediadownloader:diagnose]", ...args);
 
   // ---------------------------------------------------------------- API
 
@@ -484,10 +513,9 @@
 
   // Feed posts, post pages and the reels viewer all have an action bar holding Like … Save.
   function injectActionBars() {
-    for (const like of document.querySelectorAll('svg[aria-label="Like"], svg[aria-label="Unlike"]')) {
-      let bar = like.parentElement;
-      while (bar && bar !== document.body && !bar.querySelector('svg[aria-label="Save"], svg[aria-label="Remove"]')) bar = bar.parentElement;
-      if (!bar || bar === document.body || bar.tagName === "ARTICLE") continue;
+    for (const like of document.querySelectorAll(LIKE_SEL)) {
+      const bar = findActionBar(like);
+      if (!bar) continue;
       if (bar.querySelector(`.${BTN}[data-md-kind="post"]`)) continue;
 
       const likeChild = [...bar.children].find((c) => c.contains(like));
@@ -503,7 +531,7 @@
         likeChild.append(makeButton("post", getTarget));
       } else {
         // Reels viewer: a vertical column, one child per action. Add ours above Save.
-        const saveChild = [...bar.children].find((c) => c.querySelector('svg[aria-label="Save"], svg[aria-label="Remove"]'));
+        const saveChild = [...bar.children].find((c) => c.querySelector(SAVE_SEL));
         bar.insertBefore(makeButton("post", getTarget, { margin: "0 auto" }), saveChild || null);
       }
     }
@@ -517,7 +545,7 @@
       if (r.width < 100 || r.height < 100) continue;
       const target = route(a.href);
       if (target.type !== "post" || !target.code) continue;
-      if (getComputedStyle(a).position === "static") a.style.position = "relative";
+      ensureTileContainer(a);
       const btn = makeButton("tile", () => ({ type: "post", code: target.code }), {
         position: "absolute",
         right: "4px",

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2 - 2026-12-24
+- Fixed Media Downloader download buttons on Instagram profile post and reel grids so they stay inside each tile and can be clicked on hover.
+- Fixed Media Downloader on Instagram post and reel pages to avoid adding a duplicate button above the action bar and to match the active post or reel reliably.
+
 ## 0.5.1 - 2026-12-21
 - Fixed Media Downloader so photos and videos can be saved directly from the X Home feed without opening each post.
 
